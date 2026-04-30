@@ -1,0 +1,1 @@
+import{v as r}from"./index-BQwzekq3.js";function i(e){return r.get("/service-record/list",{params:e})}function n(e){return r.get(`/service-record/organizer/pending/${e}`)}function c(e){return r.put("/service-record/audit",e)}export{n as a,c as b,i as g};

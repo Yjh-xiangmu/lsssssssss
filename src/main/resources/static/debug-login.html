@@ -1,0 +1,214 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录问题诊断工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .status {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+        }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 登录问题诊断工具</h1>
+        
+        <div class="section">
+            <h2>1. 本地存储检查</h2>
+            <button onclick="checkLocalStorage()">检查用户信息</button>
+            <div id="localStorageStatus"></div>
+        </div>
+        
+        <div class="section">
+            <h2>2. Token 验证</h2>
+            <button onclick="testTokenValidation()">测试 Token 有效性</button>
+            <div id="tokenStatus"></div>
+        </div>
+        
+        <div class="section">
+            <h2>3. API 连接测试</h2>
+            <button onclick="testApiConnection()">测试 API 连接</button>
+            <div id="apiStatus"></div>
+        </div>
+        
+        <div class="section">
+            <h2>4. 页面跳转测试</h2>
+            <button onclick="testPageRedirect('volunteer-home.html')">志愿者首页</button>
+            <button onclick="testPageRedirect('organizer-home.html')">组织者首页</button>
+            <button onclick="testPageRedirect('admin-home.html')">管理员首页</button>
+            <div id="redirectStatus"></div>
+        </div>
+        
+        <div class="section">
+            <h2>5. 清除数据</h2>
+            <button onclick="clearUserData()" style="background-color: #dc3545;">清除用户数据</button>
+            <button onclick="location.reload()" style="background-color: #28a745;">刷新页面</button>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>`n<script src="js/notification.js"></script>
+    <script>
+        // 检查本地存储
+        function checkLocalStorage() {
+            const statusDiv = document.getElementById('localStorageStatus');
+            try {
+                const userInfo = localStorage.getItem('userInfo');
+                if (!userInfo) {
+                    statusDiv.innerHTML = '<div class="status error">❌ 未找到用户信息</div>';
+                    return;
+                }
+                
+                const user = JSON.parse(userInfo);
+                let html = '<div class="status success">✅ 用户信息存在</div>';
+                html += '<pre>' + JSON.stringify(user, null, 2) + '</pre>';
+                
+                // 检查必要字段
+                const requiredFields = ['id', 'username', 'userType', 'token'];
+                const missingFields = requiredFields.filter(field => !user[field]);
+                
+                if (missingFields.length > 0) {
+                    html += '<div class="status warning">⚠️ 缺少必要字段: ' + missingFields.join(', ') + '</div>';
+                } else {
+                    html += '<div class="status success">✅ 所有必要字段都存在</div>';
+                }
+                
+                statusDiv.innerHTML = html;
+            } catch (e) {
+                statusDiv.innerHTML = '<div class="status error">❌ 解析用户信息失败: ' + e.message + '</div>';
+            }
+        }
+        
+        // 测试 Token 验证
+        async function testTokenValidation() {
+            const statusDiv = document.getElementById('tokenStatus');
+            statusDiv.innerHTML = '<div class="status info">🔄 正在测试 Token...</div>';
+            
+            try {
+                const response = await authFetch('/api/user/profile', { method: 'GET' });
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    statusDiv.innerHTML = '<div class="status success">✅ Token 有效，可以访问受保护的资源</div>';
+                } else {
+                    statusDiv.innerHTML = '<div class="status error">❌ API 返回错误: ' + result.message + '</div>';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status error">❌ 请求失败: ' + error.message + '</div>';
+            }
+        }
+        
+        // 测试 API 连接
+        async function testApiConnection() {
+            const statusDiv = document.getElementById('apiStatus');
+            statusDiv.innerHTML = '<div class="status info">🔄 正在测试 API 连接...</div>';
+            
+            try {
+                // 测试一个不需要认证的接口
+                const response = await fetch(API_BASE + '/api/activity/list?pageNum=1&pageSize=1');
+                const result = await response.json();
+                
+                if (response.ok) {
+                    statusDiv.innerHTML = '<div class="status success">✅ API 连接正常</div>';
+                } else {
+                    statusDiv.innerHTML = '<div class="status error">❌ API 返回错误状态码: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status error">❌ API 连接失败: ' + error.message + '</div>';
+            }
+        }
+        
+        // 测试页面跳转
+        function testPageRedirect(page) {
+            const statusDiv = document.getElementById('redirectStatus');
+            const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+            
+            if (!userInfo.id) {
+                statusDiv.innerHTML = '<div class="status error">❌ 请先登录后再测试页面跳转</div>';
+                return;
+            }
+            
+            // 检查用户类型是否匹配
+            const userTypeMap = {
+                'volunteer-home.html': 1,
+                'organizer-home.html': 2,
+                'admin-home.html': 3
+            };
+            
+            const requiredType = userTypeMap[page];
+            if (userInfo.userType !== requiredType) {
+                statusDiv.innerHTML = '<div class="status warning">⚠️ 当前用户类型不匹配此页面（需要类型: ' + requiredType + ', 当前类型: ' + userInfo.userType + '）</div>';
+            } else {
+                statusDiv.innerHTML = '<div class="status success">✅ 用户类型匹配，可以尝试跳转</div>';
+            }
+            
+            // 实际跳转测试
+            setTimeout(() => {
+                window.location.href = page;
+            }, 2000);
+        }
+        
+        // 清除用户数据
+        function clearUserData() {
+            if (confirm('确定要清除所有用户数据吗？')) {
+                localStorage.removeItem('userInfo');
+                alert('用户数据已清除');
+                location.reload();
+            }
+        }
+        
+        // 页面加载时自动检查
+        window.onload = function() {
+            checkLocalStorage();
+        };
+    </script>
+</body>
+</html>

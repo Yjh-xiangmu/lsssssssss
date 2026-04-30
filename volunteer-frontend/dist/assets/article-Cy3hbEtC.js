@@ -1,0 +1,1 @@
+import{v as e}from"./index-BQwzekq3.js";function i(t){return e.get("/article/list",{params:t})}function a(t){return e.get(`/article/${t}`)}function c(t){return e.post("/article/add",t)}function n(t){return e.put("/article/update",t)}function u(t){return e.delete(`/article/${t}`)}export{a,c as b,u as d,i as g,n as u};

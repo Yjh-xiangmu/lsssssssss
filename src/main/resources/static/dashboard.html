@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据大屏 - 爱心互助社区志愿者管理系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <script src="js/auth.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #f0f4ff;
+            color: #1e293b;
+            font-family: 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            grid-template-rows: 60px 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+            height: 100vh;
+        }
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: white;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(59,130,246,0.08);
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e40af;
+            letter-spacing: 4px;
+        }
+        .header .time {
+            position: absolute;
+            right: 24px;
+            font-size: 13px;
+            color: #64748b;
+        }
+        .header .back-btn {
+            position: absolute;
+            left: 24px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #3b82f6;
+            padding: 6px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            text-decoration: none;
+        }
+        .header .back-btn:hover { background: #dbeafe; }
+        .panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            position: relative;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        .panel-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #3b82f6;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-title::before {
+            content: '';
+            width: 3px;
+            height: 14px;
+            background: #3b82f6;
+            border-radius: 2px;
+        }
+        .chart-container { width: 100%; height: calc(100% - 32px); }
+        .overview-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            height: calc(100% - 32px);
+        }
+        .stat-card {
+            background: #f8faff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+        .stat-card .label {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .loading { color: #3b82f6; text-align: center; padding-top: 40%; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <a href="admin-home.html" class="back-btn">← 返回管理中台</a>
+        <h1>爱心互助社区 · 志愿者数据大屏</h1>
+        <span class="time" id="currentTime"></span>
+    </div>
+
+    <!-- 左1：志愿者增长趋势 -->
+    <div class="panel">
+        <div class="panel-title">志愿者增长趋势</div>
+        <div id="chartVolunteerTrend" class="chart-container"></div>
+    </div>
+
+    <!-- 中1：总览数据 -->
+    <div class="panel">
+        <div class="panel-title">系统总览</div>
+        <div class="overview-cards">
+            <div class="stat-card"><span class="value" id="ovVolunteer">-</span><span class="label">志愿者总数</span></div>
+            <div class="stat-card"><span class="value" id="ovActivity">-</span><span class="label">活动总数</span></div>
+            <div class="stat-card"><span class="value" id="ovHours">-</span><span class="label">累计服务时长(h)</span></div>
+            <div class="stat-card"><span class="value" id="ovPoints">-</span><span class="label">累计发放积分</span></div>
+        </div>
+    </div>
+
+    <!-- 右1：活动类型分布 -->
+    <div class="panel">
+        <div class="panel-title">活动类型分布</div>
+        <div id="chartActivityType" class="chart-container"></div>
+    </div>
+
+    <!-- 左2：服务时长排行 -->
+    <div class="panel">
+        <div class="panel-title">服务时长排行榜 Top10</div>
+        <div id="chartHoursRank" class="chart-container"></div>
+    </div>
+
+    <!-- 中2：活动状态统计 -->
+    <div class="panel">
+        <div class="panel-title">活动状态统计</div>
+        <div id="chartActivityStatus" class="chart-container"></div>
+    </div>
+
+    <!-- 右2：勋章获得统计 -->
+    <div class="panel">
+        <div class="panel-title">勋章获得统计</div>
+        <div id="chartBadgeStats" class="chart-container"></div>
+    </div>
+
+    <!-- 左3：社区分布 -->
+    <div class="panel">
+        <div class="panel-title">社区志愿服务分布</div>
+        <div id="chartCommunity" class="chart-container"></div>
+    </div>
+
+    <!-- 中3：积分兑换趋势 -->
+    <div class="panel">
+        <div class="panel-title">积分兑换趋势</div>
+        <div id="chartPointsTrend" class="chart-container"></div>
+    </div>
+
+    <!-- 右3：证书发放统计 -->
+    <div class="panel">
+        <div class="panel-title">证书发放统计</div>
+        <div id="chartCertStats" class="chart-container"></div>
+    </div>
+</div>
+
+<script>
+    const API = '';
+
+    function updateTime() {
+        document.getElementById('currentTime').textContent = new Date().toLocaleString('zh-CN');
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    const lightTheme = {
+        textStyle: { color: '#475569' },
+        legend: { textStyle: { color: '#475569' } },
+        grid: { left: '12%', right: '8%', top: '15%', bottom: '15%' }
+    };
+
+    async function loadOverview() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/overview');
+            const r = await res.json();
+            if (r.code === 200) {
+                document.getElementById('ovVolunteer').textContent = r.data.volunteerCount || 0;
+                document.getElementById('ovActivity').textContent = r.data.activityCount || 0;
+                document.getElementById('ovHours').textContent = r.data.totalHours || 0;
+                document.getElementById('ovPoints').textContent = r.data.totalPoints || 0;
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadVolunteerTrend() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/volunteer-trend');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartVolunteerTrend'));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: r.data.months, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 10 } },
+                    yAxis: { type: 'value', axisLine: { lineStyle: { color: '#cbd5e1' } }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b' } },
+                    series: [{
+                        type: 'line', data: r.data.counts, smooth: true,
+                        lineStyle: { color: '#3b82f6', width: 2 },
+                        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(59,130,246,0.25)' }, { offset: 1, color: 'rgba(59,130,246,0)' }]) },
+                        itemStyle: { color: '#3b82f6' }
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadActivityTypeDistribution() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/activity-type-distribution');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartActivityType'));
+                const pieData = (r.data.types || []).map((t, i) => ({ name: t, value: r.data.counts[i] }));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'item' },
+                    legend: { orient: 'horizontal', top: 0, left: 'center', textStyle: { color: '#475569', fontSize: 11 }, itemWidth: 12, itemHeight: 12, itemGap: 10 },
+                    series: [{
+                        type: 'pie', radius: ['35%', '65%'], center: ['50%', '60%'],
+                        data: pieData,
+                        label: { show: false },
+                        labelLine: { show: false },
+                        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+                        color: ['#3b82f6', '#60a5fa', '#93c5fd', '#1d4ed8', '#2563eb', '#7dd3fc', '#38bdf8', '#0ea5e9']
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadHoursRanking() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/hours-ranking');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartHoursRank'));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: r.data.names, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 10 } },
+                    yAxis: { type: 'value', name: '小时', nameTextStyle: { color: '#64748b' }, axisLine: { lineStyle: { color: '#cbd5e1' } }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b' } },
+                    series: [{
+                        type: 'bar', data: r.data.hours,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#93c5fd' }]),
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '50%'
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadActivityStatus() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/activity-status');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartActivityStatus'));
+                const pieData = (r.data.statusNames || []).map((n, i) => ({ name: n, value: r.data.statusCounts[i] }));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'item' },
+                    legend: { orient: 'horizontal', top: 0, left: 'center', textStyle: { color: '#475569', fontSize: 11 }, itemWidth: 12, itemHeight: 12, itemGap: 10 },
+                    series: [{
+                        type: 'pie', radius: ['40%', '70%'], center: ['50%', '60%'],
+                        data: pieData,
+                        label: { show: false },
+                        labelLine: { show: false },
+                        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+                        color: ['#94a3b8', '#3b82f6', '#2563eb', '#60a5fa', '#93c5fd']
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadBadgeStatistics() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/badge-statistics');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartBadgeStats'));
+                const names = (r.data.badgeNames || []).map((n, i) => (r.data.badgeIcons || [])[i] + ' ' + n);
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: names, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 10 } },
+                    yAxis: { type: 'value', name: '人数', nameTextStyle: { color: '#64748b' }, axisLine: { lineStyle: { color: '#cbd5e1' } }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b' } },
+                    series: [{
+                        type: 'bar', data: r.data.earnCounts,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#1d4ed8' }, { offset: 1, color: '#60a5fa' }]),
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '45%'
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadCommunityDistribution() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/community-distribution');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartCommunity'));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: r.data.communities, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 10 } },
+                    yAxis: { type: 'value', name: '人数', nameTextStyle: { color: '#64748b' }, axisLine: { lineStyle: { color: '#cbd5e1' } }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b' } },
+                    series: [{
+                        type: 'bar', data: r.data.counts,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#2563eb' }, { offset: 1, color: '#93c5fd' }]),
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '45%'
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadPointsTrend() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/points-trend');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartPointsTrend'));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'axis' },
+                    xAxis: { type: 'category', data: r.data.months, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 10 } },
+                    yAxis: { type: 'value', name: '积分', nameTextStyle: { color: '#64748b' }, axisLine: { lineStyle: { color: '#cbd5e1' } }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b' } },
+                    series: [{
+                        type: 'line', data: r.data.points, smooth: true,
+                        lineStyle: { color: '#1d4ed8', width: 2 },
+                        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(29,78,216,0.2)' }, { offset: 1, color: 'rgba(29,78,216,0)' }]) },
+                        itemStyle: { color: '#1d4ed8' }
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadCertStats() {
+        try {
+            const res = await authFetch(API + '/api/admin/statistics/overview');
+            const r = await res.json();
+            if (r.code === 200) {
+                const chart = echarts.init(document.getElementById('chartCertStats'));
+                chart.setOption({
+                    ...lightTheme,
+                    tooltip: { trigger: 'item' },
+                    legend: { orient: 'horizontal', top: 0, left: 'center', textStyle: { color: '#475569', fontSize: 11 }, itemWidth: 12, itemHeight: 12, itemGap: 10 },
+                    series: [{
+                        type: 'pie', radius: ['40%', '70%'], center: ['50%', '60%'],
+                        data: [
+                            { name: '志愿者总数', value: r.data.volunteerCount || 0 },
+                            { name: '活动总数', value: r.data.activityCount || 0 }
+                        ],
+                        label: { show: false },
+                        labelLine: { show: false },
+                        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+                        color: ['#3b82f6', '#93c5fd']
+                    }]
+                });
+                window.addEventListener('resize', () => chart.resize());
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadOverview();
+        loadVolunteerTrend();
+        loadActivityTypeDistribution();
+        loadHoursRanking();
+        loadActivityStatus();
+        loadBadgeStatistics();
+        loadCommunityDistribution();
+        loadPointsTrend();
+        loadCertStats();
+    });
+</script>
+</body>
+</html>

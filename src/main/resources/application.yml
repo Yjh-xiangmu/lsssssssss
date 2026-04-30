@@ -1,0 +1,91 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: volunteer-system
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/volunteer-system?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 3
+      password: 123456
+
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: 3600382089@qq.com
+    password: aiyunklfadrpdafd
+    protocol: smtp
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
+  jackson:
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+  banner:
+    location: banner.txt
+
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 10MB
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+siliconflow:
+  api-key: sk-xwwaumzremsmqmyemulahscwjniyyaovypwxjmsoksbdisgy # 换成你的硅基流动 Key
+  base-url: https://api.siliconflow.cn/v1/chat/completions
+  model: deepseek-ai/DeepSeek-V3
+
+# Knife4j/SpringDoc 配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html          # Swagger UI 访问路径
+    tags-sorter: alpha              # 按字母顺序排序标签
+    operations-sorter: alpha        # 按字母顺序排序接口
+  api-docs:
+    path: /v3/api-docs              # OpenAPI JSON 路径
+  group-configs:
+    - group: '全部接口'
+      paths-to-match: '/**'
+
+# Knife4j 增强配置
+knife4j:
+  enable: true                      # 启用 Knife4j 增强
+  setting:
+    language: zh_cn                 # 中文界面
+
+# JWT 令牌配置
+jwt:
+  secret: VolunteerSystem2024SecretKeyForJwtTokenGenerationMustBeLongEnough  # JWT 签名密钥（生产环境应使用环境变量）
+  expiration: 43200                 # Token 有效期（秒），12 小时
+
+scheduled:
+  enabled: true
+  activity-status-check: "0 */5 * * * ?"
+  activity-start-remind: "0 0 8 * * ?"
+  activity-end-remind: "0 0 20 * * ?"
+  pending-audit-remind: "0 0 9 * * ?"
+  certificate-remind: "0 0 10 * * ?"

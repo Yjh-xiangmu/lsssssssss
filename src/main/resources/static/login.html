@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 爱心互助社区</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        .login-card {
+            width: 420px;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        }
+        .login-card h1 {
+            text-align: center;
+            font-size: 24px;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+        .login-card .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .tab-switch {
+            display: flex;
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 24px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #64748b;
+            transition: 0.3s;
+        }
+        .tab-btn.active {
+            background: white;
+            color: #6366f1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #475569;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.3s;
+            outline: none;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+        }
+        .captcha-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .captcha-row input {
+            flex: 1;
+        }
+        .captcha-img {
+            height: 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+        .email-code-row {
+            display: flex;
+            gap: 10px;
+        }
+        .email-code-row input {
+            flex: 1;
+        }
+        .btn-send-code {
+            white-space: nowrap;
+            padding: 10px 16px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.3s;
+        }
+        .btn-send-code:hover { background: #4f46e5; }
+        .btn-send-code:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 8px;
+        }
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99,102,241,0.3); }
+        .links {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+            font-size: 13px;
+        }
+        .links a {
+            color: #6366f1;
+            text-decoration: none;
+        }
+        .links a:hover { text-decoration: underline; }
+        .form-panel { display: none; }
+        .form-panel.active { display: block; }
+        .msg { text-align: center; color: #ef4444; font-size: 13px; margin-top: 10px; min-height: 20px; }
+    </style>
+</head>
+<body>
+<div class="login-card">
+    <h1>❤️ 爱心互助社区</h1>
+    <p class="subtitle">志愿者管理系统</p>
+
+    <div class="tab-switch">
+        <button class="tab-btn active" onclick="switchTab('username')">用户名登录</button>
+        <button class="tab-btn" onclick="switchTab('email')">邮箱登录</button>
+    </div>
+
+    <!-- 用户名登录 -->
+    <div id="panel-username" class="form-panel active">
+        <form onsubmit="loginByUsername(event)">
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="username" placeholder="请输入用户名" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" placeholder="请输入密码" required>
+            </div>
+            <div class="form-group">
+                <label>用户类型</label>
+                <select id="userType">
+                    <option value="1">志愿者</option>
+                    <option value="2">组织者</option>
+                    <option value="3">管理员</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>图形验证码</label>
+                <div class="captcha-row">
+                    <input type="text" id="captchaCode1" placeholder="请输入验证码" required>
+                    <img class="captcha-img" id="captchaImg1" onclick="refreshCaptcha('1')" title="点击刷新">
+                </div>
+            </div>
+            <button type="submit" class="btn-login">登 录</button>
+        </form>
+    </div>
+
+    <!-- 邮箱登录 -->
+    <div id="panel-email" class="form-panel">
+        <form onsubmit="loginByEmail(event)">
+            <div class="form-group">
+                <label>邮箱</label>
+                <input type="email" id="email" placeholder="请输入邮箱" required>
+            </div>
+            <div class="form-group">
+                <label>邮箱验证码</label>
+                <div class="email-code-row">
+                    <input type="text" id="emailCode" placeholder="6位验证码" required>
+                    <button type="button" class="btn-send-code" id="btnSendCode" onclick="sendEmailCode()">获取验证码</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>用户类型</label>
+                <select id="userType2">
+                    <option value="1">志愿者</option>
+                    <option value="2">组织者</option>
+                    <option value="3">管理员</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>图形验证码</label>
+                <div class="captcha-row">
+                    <input type="text" id="captchaCode2" placeholder="请输入验证码" required>
+                    <img class="captcha-img" id="captchaImg2" onclick="refreshCaptcha('2')" title="点击刷新">
+                </div>
+            </div>
+            <button type="submit" class="btn-login">登 录</button>
+        </form>
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <div class="links">
+        <a href="register.html">还没有账号？去注册</a>
+        <a href="forgot-password.html">忘记密码？</a>
+    </div>
+</div>
+
+<script>
+    let captchaKey1 = '';
+    let captchaKey2 = '';
+
+    function switchTab(type) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+        if (type === 'username') {
+            document.querySelector('.tab-btn:first-child').classList.add('active');
+            document.getElementById('panel-username').classList.add('active');
+        } else {
+            document.querySelector('.tab-btn:last-child').classList.add('active');
+            document.getElementById('panel-email').classList.add('active');
+        }
+        document.getElementById('msg').textContent = '';
+    }
+
+    function loadCaptcha(id) {
+        return new Promise((resolve) => {
+            const img = document.getElementById('captchaImg' + id);
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/captcha/image?t=' + Date.now(), true);
+            xhr.responseType = 'blob';
+            xhr.onload = function() {
+                const key = xhr.getResponseHeader('Captcha-Key');
+                img.src = URL.createObjectURL(xhr.response);
+                if (id === '1') captchaKey1 = key || '';
+                else captchaKey2 = key || '';
+                resolve(key || '');
+            };
+            xhr.send();
+        });
+    }
+
+    function refreshCaptcha(id) {
+        loadCaptcha(id);
+    }
+
+    async function loginByUsername(e) {
+        e.preventDefault();
+        const msgEl = document.getElementById('msg');
+        msgEl.textContent = '';
+
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            userType: parseInt(document.getElementById('userType').value),
+            captchaKey: captchaKey1,
+            captchaCode: document.getElementById('captchaCode1').value
+        };
+
+        try {
+            const res = await fetch('/api/user/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.code === 200) {
+                localStorage.setItem('token', result.data.token);
+                localStorage.setItem('userInfo', JSON.stringify(result.data));
+                const type = result.data.userType;
+                if (type === 1) window.location.href = 'volunteer-home.html';
+                else if (type === 2) window.location.href = 'organizer-home.html';
+                else if (type === 3) window.location.href = 'admin-home.html';
+            } else {
+                msgEl.textContent = result.message;
+                refreshCaptcha('1');
+            }
+        } catch (err) {
+            msgEl.textContent = '网络错误';
+            refreshCaptcha('1');
+        }
+    }
+
+    async function loginByEmail(e) {
+        e.preventDefault();
+        const msgEl = document.getElementById('msg');
+        msgEl.textContent = '';
+
+        const data = {
+            email: document.getElementById('email').value,
+            code: document.getElementById('emailCode').value,
+            userType: parseInt(document.getElementById('userType2').value),
+            captchaKey: captchaKey2,
+            captchaCode: document.getElementById('captchaCode2').value
+        };
+
+        try {
+            const res = await fetch('/api/user/login-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.code === 200) {
+                localStorage.setItem('token', result.data.token);
+                localStorage.setItem('userInfo', JSON.stringify(result.data));
+                const type = result.data.userType;
+                if (type === 1) window.location.href = 'volunteer-home.html';
+                else if (type === 2) window.location.href = 'organizer-home.html';
+                else if (type === 3) window.location.href = 'admin-home.html';
+            } else {
+                msgEl.textContent = result.message;
+                refreshCaptcha('2');
+            }
+        } catch (err) {
+            msgEl.textContent = '网络错误';
+            refreshCaptcha('2');
+        }
+    }
+
+    async function sendEmailCode() {
+        const email = document.getElementById('email').value;
+        if (!email) { alert('请先输入邮箱'); return; }
+
+        const btn = document.getElementById('btnSendCode');
+        btn.disabled = true;
+        let countdown = 60;
+
+        try {
+            const res = await fetch('/api/email/send-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const result = await res.json();
+            if (result.code === 200) {
+                const timer = setInterval(() => {
+                    countdown--;
+                    btn.textContent = countdown + 's';
+                    if (countdown <= 0) {
+                        clearInterval(timer);
+                        btn.textContent = '获取验证码';
+                        btn.disabled = false;
+                    }
+                }, 1000);
+            } else {
+                alert(result.message);
+                btn.disabled = false;
+                btn.textContent = '获取验证码';
+            }
+        } catch (err) {
+            alert('发送失败');
+            btn.disabled = false;
+            btn.textContent = '获取验证码';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCaptcha('1');
+        loadCaptcha('2');
+    });
+</script>
+</body>
+</html>

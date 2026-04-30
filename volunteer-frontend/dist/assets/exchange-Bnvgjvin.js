@@ -1,0 +1,1 @@
+import{v as t}from"./index-BQwzekq3.js";function r(e){return t.get("/exchange/my",{params:e})}function s(e){return t.get("/exchange/list",{params:e})}function a(e){return t.put(`/exchange/ship/${e}`)}export{s as a,r as g,a as s};
